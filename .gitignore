@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+*.so
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Environment / secrets
+.env
+*.env.*
+
+# ML model weights (too large for GitHub)
+vision/weights/*.pt
+vision/weights/*.pth
+*.ckpt
+
+# Training data (too large)
+data/train_dataset/
+data/raw/
+*.csv
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Streamlit
+.streamlit/
+
+# Logs
+*.log
+logs/
+
+# Local test outputs
+output/
+results/

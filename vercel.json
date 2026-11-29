@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "functions": {
+    "api/analyze.py": {
+      "maxDuration": 30
+    }
+  }
+}

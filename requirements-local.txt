@@ -1,0 +1,16 @@
+# MedVision AI Local Full Dependencies (Desktop App, TorchXRayVision & Training)
+torch>=2.0.0
+torchvision>=0.15.0
+torchxrayvision>=1.5.0
+scikit-image>=0.22.0
+streamlit>=1.30.0
+google-genai>=0.1.0
+pillow>=10.0.0
+opencv-python-headless>=4.8.0
+matplotlib>=3.8.0
+numpy>=1.24.0
+pandas>=2.0.0
+python-dotenv>=1.0.0
+requests>=2.31.0
+PyQt6>=6.5.0
+qtawesome>=1.3.0

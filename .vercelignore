@@ -1,0 +1,13 @@
+.venv/
+.env
+data/
+vision/weights/
+*.pt
+*.pth
+__pycache__/
+*.pyc
+ui/
+main.py
+app.py
+train.py
+download_dataset.py

@@ -1,0 +1,2 @@
+# Vercel Serverless Functions use Python standard library only (zero heavy ML deps needed).
+# For local desktop/Streamlit/training setup, run: pip install -r requirements-local.txt

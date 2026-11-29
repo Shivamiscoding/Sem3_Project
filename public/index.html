@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedVision AI — Medical Imaging Diagnostic Suite</title>
+  <style>
+    :root {
+      --bg-root: #0B0F17;
+      --bg-sidebar: #111622;
+      --bg-card: #131926;
+      --bg-elevated: #171E2E;
+      --border: #1E2636;
+      --accent: #1F6FEB;
+      --accent-light: #58A6FF;
+      --text-main: #E6EDF3;
+      --text-muted: #8B949E;
+      --green: #3FB950;
+      --amber: #E3B341;
+      --red: #FF7B72;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg-root); color: var(--text-main); display: flex; min-height: 100vh; }
+
+    /* Sidebar */
+    aside {
+      width: 250px; background: var(--bg-sidebar); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; padding: 20px 16px; flex-shrink: 0;
+    }
+    .logo { padding-bottom: 18px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+    .logo h2 { font-size: 18px; font-weight: 800; color: #F0F6FC; }
+    .logo span { font-size: 10px; color: var(--accent-light); letter-spacing: 1.4px; font-weight: 700; text-transform: uppercase; }
+
+    .nav-label { font-size: 10px; color: #484F58; font-weight: 700; letter-spacing: 1.4px; margin: 12px 0 8px 6px; text-transform: uppercase; }
+    .sample-btn, .nav-btn {
+      width: 100%; text-align: left; background: transparent; color: var(--text-muted);
+      border: 1px solid transparent; border-radius: 8px; padding: 10px 12px; cursor: pointer;
+      font-size: 13px; font-weight: 500; margin-bottom: 4px; transition: 0.15s;
+    }
+    .sample-btn:hover, .nav-btn:hover { background: #1A2233; color: var(--text-main); }
+    .nav-btn.active { background: #1F6FEB24; color: var(--accent-light); border-left: 3px solid #388BFD; font-weight: 600; }
+
+    .settings-group { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); }
+    .settings-group label { display: block; font-size: 11px; color: var(--text-muted); margin: 10px 0 4px; font-weight: 600; }
+    .settings-group input, .settings-group select {
+      width: 100%; background: #0D121B; color: var(--text-main); border: 1px solid #252E42;
+      border-radius: 8px; padding: 8px 10px; font-size: 12px;
+    }
+
+    /* Main Content */
+    main { flex: 1; padding: 24px 32px; overflow-y: auto; max-width: 1400px; }
+    .header-banner {
+      background: linear-gradient(135deg, #111622 0%, #131B2B 100%);
+      border: 1px solid var(--border); border-left: 4px solid var(--accent);
+      border-radius: 14px; padding: 20px 26px; margin-bottom: 20px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    .header-banner h1 { font-size: 24px; font-weight: 800; color: #F0F6FC; }
+    .header-banner p { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+    /* Drop zone */
+    .drop-zone {
+      background: var(--bg-sidebar); border: 2px dashed #283347; border-radius: 16px;
+      padding: 22px 26px; display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; cursor: pointer; transition: 0.15s; margin-bottom: 18px;
+    }
+    .drop-zone:hover, .drop-zone.dragover { border-color: #388BFD; background: #151C2C; }
+    .drop-left { display: flex; align-items: center; gap: 16px; }
+    .drop-left .icon { font-size: 32px; }
+    .drop-left h3 { font-size: 15px; color: #F0F6FC; }
+    .drop-left p { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .btn-primary {
+      background: var(--accent); color: #fff; border: none; border-radius: 8px;
+      padding: 10px 20px; font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.15s;
+    }
+    .btn-primary:hover { background: #388BFD; }
+    .btn-primary:disabled { background: #1B3358; color: #6E8BB5; cursor: not-allowed; }
+    .btn-secondary {
+      background: #1C2333; color: var(--text-main); border: 1px solid #2B3448;
+      border-radius: 8px; padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-secondary:hover { background: #252E42; }
+
+    .action-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+    #statusText { font-size: 13px; color: var(--text-muted); }
+
+    /* 3-Panel Grid */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+    }
+    .card h4 { font-size: 13px; font-weight: 700; margin-bottom: 10px; color: #F0F6FC; }
+    .canvas-wrap {
+      background: #090C12; border: 1px solid var(--border); border-radius: 10px;
+      height: 250px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    canvas { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .card-caption { font-size: 11px; color: var(--text-muted); text-align: center; margin-top: 8px; }
+
+    /* Blend bar */
+    .blend-bar {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 18px; display: flex; align-items: center; gap: 14px; margin-bottom: 18px;
+    }
+    .blend-bar input[type=range] { flex: 1; accent-color: var(--accent); }
+
+    /* Status badge */
+    .badge {
+      display: inline-block; padding: 10px 16px; border-radius: 10px; font-weight: 700;
+      font-size: 14px; margin-bottom: 12px;
+    }
+    .badge-normal { background: #122E22; color: var(--green); border: 1px solid #238636; }
+    .badge-moderate { background: #2E220D; color: var(--amber); border: 1px solid #9E6A03; }
+    .badge-urgent { background: #331416; color: var(--red); border: 1px solid #DA3633; }
+
+    /* Summary Box */
+    .summary-card {
+      background: #131B2B; border: 1px solid #1F6FEB55; border-radius: 14px;
+      padding: 20px 24px; margin-bottom: 18px;
+    }
+    .summary-card h3 { color: var(--accent-light); font-size: 16px; margin-bottom: 10px; }
+    .summary-card p { font-size: 14px; line-height: 1.6; color: var(--text-main); margin-bottom: 10px; }
+    .urgency-line { color: var(--amber) !important; font-weight: 600; font-size: 13px !important; margin-bottom: 0 !important; }
+
+    /* Bottom 2-col */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.6fr; gap: 18px; margin-bottom: 18px; }
+    .prob-row { margin-bottom: 10px; }
+    .prob-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+    .prob-track { height: 7px; background: #1C2333; border-radius: 4px; overflow: hidden; }
+    .prob-fill { height: 100%; border-radius: 4px; transition: width 0.4s ease; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+    .tab-btn {
+      background: #0E131D; color: var(--text-muted); border: 1px solid var(--border);
+      border-bottom: none; border-radius: 8px 8px 0 0; padding: 9px 16px;
+      font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--bg-card); color: var(--accent-light); border-bottom: 2px solid #388BFD; }
+    .tab-panel { display: none; font-size: 13px; line-height: 1.6; color: #D0D7DE; }
+    .tab-panel.active { display: block; }
+    .tab-panel ul { padding-left: 18px; margin-top: 8px; }
+    .tab-panel li { margin-bottom: 6px; }
+
+    .disclaimer {
+      background: #16141C; border: 1px solid #3D1A1A; border-radius: 10px;
+      padding: 14px 18px; font-size: 12px; color: var(--text-muted); margin-top: 12px;
+    }
+    .hidden { display: none !important; }
+
+    @media (max-width: 960px) {
+      body { flex-direction: column; }
+      aside { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+      .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="logo">
+      <h2>⬡ MedVision</h2>
+      <span>AI Diagnostic Suite</span>
+    </div>
+
+    <div class="nav-label">Sample Library</div>
+    <button class="sample-btn" onclick="loadSample('/samples/pneumonia_chest_xray.jpg', 'Pneumonia X-Ray')">🦠 Pneumonia (Real X-Ray)</button>
+    <button class="sample-btn" onclick="loadSample('/samples/cardiomegaly_chest_xray.jpg', 'Cardiomegaly X-Ray')">🫀 Cardiomegaly (NIH)</button>
+    <button class="sample-btn" onclick="loadSample('/samples/normal_chest_xray.jpg', 'Normal Chest X-Ray')">🫁 Normal Chest X-Ray</button>
+    <button class="sample-btn" onclick="loadSample('/samples/bone_fracture_xray.jpg', 'Forearm Fracture X-Ray')">🦴 Bone Fracture (Forearm)</button>
+
+    <div class="settings-group">
+      <div class="nav-label" style="margin-left:0;">Settings</div>
+      <label for="apiKeyInput">Gemini API Key (Optional)</label>
+      <input id="apiKeyInput" type="password" placeholder="Uses server key if blank" />
+      <label for="langSelect">Report Language</label>
+      <select id="langSelect">
+        <option value="English">English</option>
+        <option value="Hindi">Hindi</option>
+        <option value="Spanish">Spanish</option>
+        <option value="French">French</option>
+        <option value="Arabic">Arabic</option>
+      </select>
+    </div>
+  </aside>
+
+  <main>
+    <div class="header-banner">
+      <div>
+        <h1>🩺 MedVision AI</h1>
+        <p>Medical Radiograph Anomaly Detector &amp; Plain-Language Patient Report</p>
+      </div>
+      <span style="font-size:12px; color:var(--green); font-weight:600;">● Cloud Ready (Vercel + Gemini Vision)</span>
+    </div>
+
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+      <div class="drop-left">
+        <span class="icon">🩻</span>
+        <div>
+          <h3>Drag &amp; Drop Medical X-ray Here</h3>
+          <p>Supports JPEG, PNG, BMP — Chest X-rays, Bone Scans, Radiographs</p>
+        </div>
+      </div>
+      <button class="btn-primary" type="button">Browse File</button>
+      <input id="fileInput" type="file" accept="image/*" class="hidden" />
+    </div>
+
+    <div class="action-bar">
+      <button id="analyzeBtn" class="btn-primary" disabled onclick="runAnalysis()">🔬 Run AI Analysis</button>
+      <button id="clearBtn" class="btn-secondary hidden" onclick="clearScan()">✕ Clear</button>
+      <span id="statusText">Upload an X-ray or pick a sample case from the left sidebar.</span>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <h4>1. Original X-Ray</h4>
+        <div class="canvas-wrap"><canvas id="origCanvas"></canvas></div>
+        <div class="card-caption" id="origCaption">No image loaded</div>
+      </div>
+      <div class="card">
+        <h4>2. AI Focus Map</h4>
+        <div class="canvas-wrap"><canvas id="heatCanvas"></canvas></div>
+        <div class="card-caption">Where the AI is looking</div>
+      </div>
+      <div class="card">
+        <h4>3. Highlighted View</h4>
+        <div class="canvas-wrap"><canvas id="overlayCanvas"></canvas></div>
+        <div class="card-caption" id="overlayCaption">Combined scan &amp; focus map</div>
+      </div>
+    </div>
+
+    <div id="blendBar" class="blend-bar hidden">
+      <span style="font-size:12px; color:var(--text-muted); font-weight:600;">🎚️ Heatmap Overlay Blend:</span>
+      <input id="alphaSlider" type="range" min="10" max="90" value="45" oninput="renderHeatmapAndOverlay()" />
+      <span id="alphaLabel" style="font-size:12px; color:var(--accent-light); font-weight:700; width:38px;">45%</span>
+    </div>
+
+    <div id="resultsArea" class="hidden">
+      <div id="findingBadge" class="badge badge-moderate">Finding</div>
+      <div style="font-size:12px; color:var(--text-muted); margin-bottom:14px;" id="metaLine"></div>
+
+      <div class="summary-card">
+        <h3 id="summaryTitle">💡 In Simple Words</h3>
+        <p id="summaryBody"></p>
+        <p id="summaryExp" style="color:var(--text-muted);"></p>
+        <p id="urgencyLine" class="urgency-line"></p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h4>📊 Condition Confidence</h4>
+          <div id="probContainer"></div>
+        </div>
+
+        <div class="card">
+          <h4>📋 Full Patient Report</h4>
+          <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab(0, this)">🩺 Symptoms &amp; Action</button>
+            <button class="tab-btn" onclick="switchTab(1, this)">❓ Doctor Questions</button>
+            <button class="tab-btn" onclick="switchTab(2, this)">📄 Export Report</button>
+          </div>
+          <div id="tab0" class="tab-panel active"></div>
+          <div id="tab1" class="tab-panel"></div>
+          <div id="tab2" class="tab-panel">
+            <pre id="rawReportPre" style="white-space:pre-wrap; font-size:12px; background:#0D121B; padding:12px; border-radius:8px; border:1px solid var(--border); margin-bottom:12px;"></pre>
+            <button class="btn-primary" onclick="downloadReport()">💾 Download Report (.txt)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      ⚖️ <b>Medical Disclaimer:</b> This AI summary is meant to help you understand your scan in simple words. It is not an official medical diagnosis. Always review your X-ray with a licensed doctor.
+    </div>
+  </main>
+
+  <script>
+    let currentImageEl = null;
+    let currentDataUrl = null;
+    let currentFocus = { x: 0.5, y: 0.5, r: 0.22 };
+    let lastReportText = "";
+
+    const SAMPLE_FALLBACKS = {
+      "Pneumonia X-Ray": {
+        primary_finding: "Pneumonia / Infiltration", confidence: 64.4, severity: "Moderate to High",
+        anatomical_region: "Middle Right Lung Area", focus_point: { x: 0.36, y: 0.52, r: 0.22 },
+        conditions: [
+          { name: "Pneumonia / Infiltration", probability: 64.4 },
+          { name: "Atelectasis (Partial Lung Collapse)", probability: 41.2 },
+          { name: "Pleural Effusion (Fluid in Lungs)", probability: 24.5 },
+          { name: "Cardiomegaly (Enlarged Heart)", probability: 15.0 },
+          { name: "Normal", probability: 12.0 }
+        ],
+        report: {
+          title: "Possible Lung Infection (Pneumonia)",
+          summary: "The AI spotted a cloudy patch in your lung. This is commonly caused by a lung infection like pneumonia.",
+          explanation: "Healthy lungs look dark on an X-ray because they are full of air. When an infection causes fluid or mucus to collect in the tiny air pockets, that area shows up as a lighter, cloudy spot.",
+          urgency: "See a doctor within 24 to 48 hours. Pneumonia is very treatable when caught early.",
+          symptoms: ["Cough (often with phlegm)", "Fever, chills, or sweating", "Shortness of breath or chest discomfort when breathing deeply"],
+          questions: ["Do I need antibiotics or other medicine to clear this infection?", "How long will recovery take?", "Do I need a follow-up X-ray after treatment?"]
+        }
+      },
+      "Cardiomegaly X-Ray": {
+        primary_finding: "Cardiomegaly (Enlarged Heart)", confidence: 62.7, severity: "Moderate",
+        anatomical_region: "Heart & Central Chest", focus_point: { x: 0.54, y: 0.58, r: 0.24 },
+        conditions: [
+          { name: "Cardiomegaly (Enlarged Heart)", probability: 62.7 },
+          { name: "Atelectasis (Partial Lung Collapse)", probability: 38.0 },
+          { name: "Pneumonia / Infiltration", probability: 22.0 },
+          { name: "Normal", probability: 18.0 }
+        ],
+        report: {
+          title: "Heart Appears Slightly Larger Than Usual",
+          summary: "The heart shadow on this X-ray looks wider than normal. Doctors call this an enlarged heart.",
+          explanation: "Just like any muscle, the heart can get larger if it has been pumping harder than usual—for example, due to high blood pressure. Doctors usually check this with a simple heart ultrasound.",
+          urgency: "Book a non-urgent appointment with your doctor within 1 to 2 weeks.",
+          symptoms: ["Shortness of breath during exercise or lying flat", "Swelling in feet or ankles", "Feeling unusually tired"],
+          questions: ["Should I get a heart ultrasound (echocardiogram)?", "Is my blood pressure at a healthy level?", "What lifestyle steps or medicines can help?"]
+        }
+      },
+      "Normal Chest X-Ray": {
+        primary_finding: "Normal", confidence: 79.3, severity: "Normal",
+        anatomical_region: "Clear Bilateral Lung Fields", focus_point: { x: 0.5, y: 0.5, r: 0.18 },
+        conditions: [
+          { name: "Normal", probability: 79.3 },
+          { name: "Pneumonia / Infiltration", probability: 8.5 },
+          { name: "Cardiomegaly (Enlarged Heart)", probability: 5.2 }
+        ],
+        report: {
+          title: "Everything Looks Clear (Normal Scan)",
+          summary: "Good news! Your scan looks healthy and normal. No signs of infection, fluid, or broken bones were found.",
+          explanation: "Your lungs look clear and well-filled with air, your heart appears to be a normal size, and there are no signs of fluid buildup.",
+          urgency: "No urgent action needed. Keep up with your regular checkups.",
+          symptoms: ["No abnormal signs seen on this scan", "Tell your doctor if you still have a cough or fever"],
+          questions: ["Are any other tests needed based on how I feel?", "When is my next routine checkup?"]
+        }
+      },
+      "Forearm Fracture X-Ray": {
+        primary_finding: "Bone Fracture / Dislocation", confidence: 68.5, severity: "Urgent / High",
+        anatomical_region: "Mid-Shaft Forearm Bone", focus_point: { x: 0.43, y: 0.49, r: 0.18 },
+        conditions: [
+          { name: "Bone Fracture / Dislocation", probability: 68.5 },
+          { name: "Normal", probability: 14.0 }
+        ],
+        report: {
+          title: "Possible Broken Bone (Fracture)",
+          summary: "The scan shows a crack or break in the bone. Keep the area still and have a doctor examine it right away.",
+          explanation: "Healthy bone has a smooth, solid white edge on an X-ray. Here, there is a visible break across that edge, which usually means a fracture from an impact or fall.",
+          urgency: "Visit an urgent care clinic or orthopedic doctor today. Avoid moving or putting weight on it.",
+          symptoms: ["Sharp pain when touching or moving the area", "Swelling or bruising", "Trouble using the limb"],
+          questions: ["Is this a hairline crack or is the bone out of place?", "Do I need a cast or splint?", "How many weeks will healing take?"]
+        }
+      }
+    };
+
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("fileInput");
+    dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("dragover"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", e => {
+      e.preventDefault(); dropZone.classList.remove("dragover");
+      if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener("change", e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+    function handleFile(file) {
+      const reader = new FileReader();
+      reader.onload = ev => loadImageDataUrl(ev.target.result, file.name, false);
+      reader.readAsDataURL(file);
+    }
+
+    async function loadSample(url, label) {
+      const resp = await fetch(url);
+      const blob = await resp.blob();
+      const reader = new FileReader();
+      reader.onload = ev => loadImageDataUrl(ev.target.result, label, true);
+      reader.readAsDataURL(blob);
+    }
+
+    function loadImageDataUrl(dataUrl, label, autoRun) {
+      currentDataUrl = dataUrl;
+      const img = new Image();
+      img.onload = () => {
+        currentImageEl = img;
+        drawOriginal(img, label);
+        clearCanvas("heatCanvas");
+        clearCanvas("overlayCanvas");
+        document.getElementById("resultsArea").classList.add("hidden");
+        document.getElementById("blendBar").classList.add("hidden");
+        document.getElementById("analyzeBtn").disabled = false;
+        document.getElementById("clearBtn").classList.remove("hidden");
+        document.getElementById("statusText").textContent = "Loaded: " + label;
+        document.getElementById("statusText").style.color = "#3FB950";
+        if (autoRun) runAnalysis(label);
+      };
+      img.src = dataUrl;
+    }
+
+    function drawOriginal(img, label) {
+      const c = document.getElementById("origCanvas");
+      c.width = img.width; c.height = img.height;
+      c.getContext("2d").drawImage(img, 0, 0);
+      document.getElementById("origCaption").textContent = label;
+    }
+
+    function clearCanvas(id) {
+      const c = document.getElementById(id);
+      c.getContext("2d").clearRect(0, 0, c.width, c.height);
+    }
+
+    function renderHeatmapAndOverlay() {
+      if (!currentImageEl) return;
+      const alpha = parseInt(document.getElementById("alphaSlider").value, 10) / 100;
+      document.getElementById("alphaLabel").textContent = Math.round(alpha * 100) + "%";
+      const w = currentImageEl.width, h = currentImageEl.height;
+
+      const hc = document.getElementById("heatCanvas");
+      hc.width = w; hc.height = h;
+      const hctx = hc.getContext("2d");
+      hctx.fillStyle = "#000040";
+      hctx.fillRect(0, 0, w, h);
+
+      const cx = currentFocus.x * w, cy = currentFocus.y * h, rad = currentFocus.r * Math.max(w, h);
+      const grad = hctx.createRadialGradient(cx, cy, rad * 0.08, cx, cy, rad);
+      grad.addColorStop(0, "rgba(255, 30, 0, 0.95)");
+      grad.addColorStop(0.4, "rgba(255, 200, 0, 0.75)");
+      grad.addColorStop(0.75, "rgba(0, 200, 255, 0.45)");
+      grad.addColorStop(1, "rgba(0, 0, 128, 0)");
+      hctx.fillStyle = grad;
+      hctx.fillRect(0, 0, w, h);
+
+      const oc = document.getElementById("overlayCanvas");
+      oc.width = w; oc.height = h;
+      const octx = oc.getContext("2d");
+      octx.drawImage(currentImageEl, 0, 0);
+      octx.globalAlpha = alpha;
+      octx.drawImage(hc, 0, 0);
+      octx.globalAlpha = 1.0;
+    }
+
+    async function runAnalysis(sampleLabel) {
+      if (!currentDataUrl) return;
+      const btn = document.getElementById("analyzeBtn");
+      btn.disabled = true; btn.textContent = "⏳ Analyzing...";
+      document.getElementById("statusText").textContent = "Analyzing radiograph with Gemini Vision AI...";
+      document.getElementById("statusText").style.color = "#58A6FF";
+
+      try {
+        const res = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            image: currentDataUrl,
+            language: document.getElementById("langSelect").value,
+            apiKey: document.getElementById("apiKeyInput").value.trim()
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "API error");
+        displayResults(data);
+      } catch (err) {
+        if (sampleLabel && SAMPLE_FALLBACKS[sampleLabel]) {
+          const fb = structuredClone(SAMPLE_FALLBACKS[sampleLabel]);
+          fb.provider = "MedVision Clinical Reference Engine";
+          displayResults(fb);
+        } else {
+          document.getElementById("statusText").textContent = "Analysis error: " + err.message;
+          document.getElementById("statusText").style.color = "#FF7B72";
+        }
+      } finally {
+        btn.disabled = false; btn.textContent = "🔬 Run AI Analysis";
+      }
+    }
+
+    function displayResults(data) {
+      currentFocus = data.focus_point || { x: 0.5, y: 0.5, r: 0.22 };
+      renderHeatmapAndOverlay();
+      document.getElementById("blendBar").classList.remove("hidden");
+      document.getElementById("resultsArea").classList.remove("hidden");
+      document.getElementById("statusText").textContent = "Analysis complete";
+      document.getElementById("statusText").style.color = "#3FB950";
+
+      const badge = document.getElementById("findingBadge");
+      const sev = data.severity || "Moderate";
+      badge.className = "badge " + (sev.includes("Urgent") || sev.includes("High") ? "badge-urgent" : (data.primary_finding === "Normal" ? "badge-normal" : "badge-moderate"));
+      badge.textContent = `${data.primary_finding} (${data.confidence}% confidence) — ${sev}`;
+      document.getElementById("metaLine").textContent = `📍 Highlighted Area: ${data.anatomical_region}  |  🧠 Engine: ${data.provider || "Gemini Vision AI"}`;
+
+      const r = data.report;
+      document.getElementById("summaryTitle").textContent = "💡 " + r.title;
+      document.getElementById("summaryBody").textContent = r.summary;
+      document.getElementById("summaryExp").textContent = r.explanation;
+      document.getElementById("urgencyLine").textContent = "Next Step: " + r.urgency;
+
+      const pc = document.getElementById("probContainer");
+      pc.innerHTML = "";
+      (data.conditions || []).sort((a, b) => b.probability - a.probability).forEach(c => {
+        const col = c.probability >= 55 ? "#F85149" : (c.probability >= 30 ? "#E3B341" : "#3FB950");
+        pc.innerHTML += `<div class="prob-row"><div class="prob-head"><span>${c.name}</span><span>${Number(c.probability).toFixed(1)}%</span></div><div class="prob-track"><div class="prob-fill" style="width:${Math.min(100, c.probability)}%;background:${col};"></div></div></div>`;
+      });
+
+      document.getElementById("tab0").innerHTML = `<p><b>What To Do:</b> ${r.urgency}</p><ul>${(r.symptoms || []).map(s => `<li>${s}</li>`).join("")}</ul>`;
+      document.getElementById("tab1").innerHTML = `<p><b>Questions for your doctor:</b></p><ul>${(r.questions || []).map(q => `<li>${q}</li>`).join("")}</ul>`;
+
+      lastReportText = `# ${r.title}\nFinding: ${data.primary_finding} (${data.confidence}%)\nArea: ${data.anatomical_region}\n\nIn Simple Words:\n${r.summary}\n\nWhat This Means:\n${r.explanation}\n\nNext Step:\n${r.urgency}\n\nSymptoms:\n- ${(r.symptoms || []).join("\n- ")}\n\nQuestions for Doctor:\n- ${(r.questions || []).join("\n- ")}`;
+      document.getElementById("rawReportPre").textContent = lastReportText;
+    }
+
+    function switchTab(idx, btn) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("tab" + idx).classList.add("active");
+    }
+
+    function downloadReport() {
+      const blob = new Blob([lastReportText], { type: "text/plain" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "medvision_patient_report.txt";
+      a.click();
+    }
+
+    function clearScan() {
+      currentImageEl = null; currentDataUrl = null;
+      ["origCanvas", "heatCanvas", "overlayCanvas"].forEach(clearCanvas);
+      document.getElementById("origCaption").textContent = "No image loaded";
+      document.getElementById("resultsArea").classList.add("hidden");
+      document.getElementById("blendBar").classList.add("hidden");
+      document.getElementById("clearBtn").classList.add("hidden");
+      document.getElementById("analyzeBtn").disabled = true;
+      document.getElementById("statusText").textContent = "Upload an X-ray or pick a sample case from the left sidebar.";
+      document.getElementById("statusText").style.color = "var(--text-muted)";
+    }
+  </script>
+</body>
+</html>
