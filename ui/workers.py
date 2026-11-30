@@ -31,43 +31,55 @@ def _call_gemini_detect(image: Image.Image, api_key: str, language: str) -> dict
         image.convert("RGB").save(buf, format="JPEG", quality=88)
         b64_data = base64.b64encode(buf.getvalue()).decode("utf-8")
 
-        prompt = f"""You are an expert radiologist AI. Carefully analyze this medical radiograph.
-Detect ANY visible abnormality: bone fractures, lung diseases, heart problems, fluid buildup, or any other condition.
+        prompt = f"""You are an expert radiologist AI. Analyze this medical X-ray image very carefully.
 
-CRITICAL RULES:
-- If you see a broken or cracked bone → primary_finding = "Bone Fracture / Dislocation"
-- If the heart shadow is enlarged → primary_finding = "Cardiomegaly (Enlarged Heart)"
-- If lungs are clear and bones intact → primary_finding = "Normal"
-- If cloudy lung patches → primary_finding = "Pneumonia / Infiltration"
-- If fluid at lung base → primary_finding = "Pleural Effusion (Fluid in Lungs)"
-- If lung collapse with air gap → primary_finding = "Pneumothorax (Collapsed Lung)"
-- The highest probability MUST match the primary_finding
-- Do NOT copy the placeholder values below — analyze the real image
+STEP 1 — IDENTIFY THE BODY PART:
+Determine what this X-ray shows: Chest (lungs + heart visible) OR Bone/Limb (arm, leg, hand, foot, hip, knee, spine, etc.)
 
-Write the report section in {language} using simple everyday words.
+STEP 2 — BODY-PART RULES (strictly follow):
+
+If BONE/LIMB X-ray (NOT a chest X-ray):
+  → Set Pneumonia, Cardiomegaly, Pleural Effusion, Pneumothorax, Atelectasis ALL to probability 0
+  → ONLY report Normal bone or Bone Fracture / Dislocation
+  → If you see ANY crack, break, or misalignment in the bone → primary_finding = "Bone Fracture / Dislocation"
+
+If CHEST X-ray:
+  → Look for lung cloudiness (pneumonia), heart size (cardiomegaly), fluid, air pockets
+  → Only report fracture if you clearly see a broken rib or clavicle
+  → Do NOT report pneumonia unless you clearly see white cloudy patches in lung fields
+
+STEP 3 — PROBABILITIES:
+- Base ALL probabilities on what you actually see. Primary finding MUST have the highest probability.
+- Impossible conditions for the body part shown MUST be 0.
+
+The local model detected: {detection_result.primary_finding} in {detection_result.anatomical_region}.
+Look at the image yourself — if you clearly see something different, report what you actually see.
+
+Write the report in {language} using simple everyday words (6th-grade level).
 Return ONLY valid JSON (no markdown):
 {{
+  "xray_type": "<Chest X-ray | Bone/Limb X-ray | Spine X-ray | Skull X-ray | Other>",
   "primary_finding": "<Normal | Pneumonia / Infiltration | Cardiomegaly (Enlarged Heart) | Pleural Effusion (Fluid in Lungs) | Pneumothorax (Collapsed Lung) | Atelectasis (Partial Lung Collapse) | Bone Fracture / Dislocation>",
   "confidence": <60-97>,
   "severity": "<Normal | Mild to Moderate | Moderate | Moderate to High | Urgent / High>",
-  "anatomical_region": "<specific region e.g. Lower Left Lung, Right Femur, Cardiac Shadow>",
+  "anatomical_region": "<specific region e.g. Right Femur Mid-Shaft, Lower Left Lung, Cardiac Shadow, Left Wrist>",
   "focus_point": {{"x": <0.0-1.0>, "y": <0.0-1.0>, "r": <0.1-0.4>}},
   "conditions": [
     {{"name": "Normal", "probability": <0-100>}},
-    {{"name": "Pneumonia / Infiltration", "probability": <0-100>}},
-    {{"name": "Cardiomegaly (Enlarged Heart)", "probability": <0-100>}},
-    {{"name": "Pleural Effusion (Fluid in Lungs)", "probability": <0-100>}},
-    {{"name": "Pneumothorax (Collapsed Lung)", "probability": <0-100>}},
-    {{"name": "Atelectasis (Partial Lung Collapse)", "probability": <0-100>}},
-    {{"name": "Bone Fracture / Dislocation", "probability": <0-100>}}
+    {{"name": "Pneumonia / Infiltration", "probability": <0 if bone X-ray, else 0-100>}},
+    {{"name": "Cardiomegaly (Enlarged Heart)", "probability": <0 if bone X-ray, else 0-100>}},
+    {{"name": "Pleural Effusion (Fluid in Lungs)", "probability": <0 if bone X-ray, else 0-100>}},
+    {{"name": "Pneumothorax (Collapsed Lung)", "probability": <0 if bone X-ray, else 0-100>}},
+    {{"name": "Atelectasis (Partial Lung Collapse)", "probability": <0 if bone X-ray, else 0-100>}},
+    {{"name": "Bone Fracture / Dislocation", "probability": <0-100 based on actual bone>}}
   ],
   "report": {{
-    "title": "<Plain-English title e.g. Broken Bone Detected | Healthy X-Ray | Signs of Lung Infection>",
-    "summary": "<2 simple sentences describing what was spotted>",
-    "explanation": "<2-3 sentences explaining what this means using simple comparison>",
-    "urgency": "<1 sentence about when to see a doctor>",
-    "symptoms": ["<relevant symptom>", "<symptom>", "<symptom>"],
-    "questions": ["<question for doctor>", "<question>", "<question>"]
+    "title": "<Plain-English title e.g. Broken Bone Detected in Forearm | Healthy Chest | Signs of Lung Infection>",
+    "summary": "<2 simple sentences describing exactly what was spotted in this image>",
+    "explanation": "<2-3 sentences explaining what this means using a simple everyday comparison>",
+    "urgency": "<1 clear sentence about when to see a doctor>",
+    "symptoms": ["<symptom specific to THIS finding>", "<symptom>", "<symptom>"],
+    "questions": ["<question for doctor about THIS finding>", "<question>", "<question>"]
   }}
 }}"""
 

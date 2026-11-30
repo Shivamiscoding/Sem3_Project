@@ -23,45 +23,60 @@ CONDITIONS = [
 
 
 def _call_gemini(image_b64: str, mime_type: str, api_key: str, language: str) -> dict:
-    prompt = f"""You are an expert radiologist AI. Carefully analyze the provided medical radiograph image.
-Your job is to detect ANY visible abnormality: bone fractures, lung diseases, heart problems, fluid buildup, tumors, or any other condition.
+    prompt = f"""You are an expert radiologist AI. Analyze this medical X-ray image very carefully.
 
-CRITICAL RULES — follow strictly:
-- Look at the actual image. Do NOT default to any condition.
-- If you see a broken or cracked bone → primary_finding MUST be "Bone Fracture / Dislocation"
-- If the heart shadow is enlarged (wider than 50% of chest width) → primary_finding MUST be "Cardiomegaly (Enlarged Heart)"
-- If lungs look clear, bones intact, no abnormalities → primary_finding MUST be "Normal"
-- If you see white cloudy patches in lungs suggesting infection → primary_finding = "Pneumonia / Infiltration"
-- If you see fluid in lower lung areas → primary_finding = "Pleural Effusion (Fluid in Lungs)"
-- If lung is collapsed with air between chest wall and lung → primary_finding = "Pneumothorax (Collapsed Lung)"
-- Assign probability scores based ONLY on what you visually observe. The primary_finding condition must have the highest probability.
-- Do NOT copy or repeat the placeholder values shown in the JSON structure below.
+STEP 1 — IDENTIFY THE BODY PART:
+First, determine what part of the body this X-ray shows:
+- Is it a CHEST X-ray? (you can see both lungs, ribs, and the heart shadow)
+- Is it a BONE/LIMB X-ray? (shows arm, leg, hand, foot, spine, hip, knee, shoulder, wrist, ankle, etc.)
+- Is it a SKULL X-ray?
 
-Write the report section in {language} using simple 6th-grade everyday words.
+STEP 2 — APPLY BODY-PART RULES (strictly follow these):
 
-Return ONLY valid JSON (no markdown fences, no extra text):
+If it is a BONE/LIMB X-ray (NOT a chest X-ray):
+  → "Pneumonia / Infiltration" probability MUST be 0 (lungs are not in this image)
+  → "Cardiomegaly (Enlarged Heart)" probability MUST be 0 (heart is not in this image)
+  → "Pleural Effusion" probability MUST be 0
+  → "Pneumothorax" probability MUST be 0
+  → "Atelectasis" probability MUST be 0
+  → Focus ONLY on: Normal bone | Bone Fracture / Dislocation
+  → If you see ANY crack, break, discontinuity, or misalignment in the bone → primary_finding = "Bone Fracture / Dislocation"
+
+If it is a CHEST X-ray:
+  → Look for lung cloudiness (infection), heart size, fluid, air pockets
+  → Bone fracture is only valid if you clearly see a broken rib or clavicle
+  → DO NOT report pneumonia unless you clearly see white cloudy patches in the lung fields
+
+STEP 3 — ASSIGN PROBABILITIES:
+- Base ALL probabilities on what you actually see in the image
+- The primary_finding condition MUST have the highest probability
+- Conditions that are anatomically impossible for this image type MUST be 0
+
+Write the report in {language} using simple everyday words (6th-grade level).
+Return ONLY valid JSON (no markdown, no extra text):
 {{
-  "primary_finding": "<one of the 7 conditions listed above>",
-  "confidence": <integer from 60 to 97, based on how clearly visible the finding is>,
-  "severity": "<one of: Normal | Mild to Moderate | Moderate | Moderate to High | Urgent / High>",
-  "anatomical_region": "<specific region e.g. Lower Left Lung, Right Femur, Cardiac Shadow, Left Rib Cage>",
-  "focus_point": {{"x": <0.0-1.0 horizontal position of main finding>, "y": <0.0-1.0 vertical position>, "r": <0.1-0.4 radius>}},
+  "xray_type": "<Chest X-ray | Bone/Limb X-ray | Skull X-ray | Spine X-ray | Other>",
+  "primary_finding": "<Normal | Pneumonia / Infiltration | Cardiomegaly (Enlarged Heart) | Pleural Effusion (Fluid in Lungs) | Pneumothorax (Collapsed Lung) | Atelectasis (Partial Lung Collapse) | Bone Fracture / Dislocation>",
+  "confidence": <integer 60-97>,
+  "severity": "<Normal | Mild to Moderate | Moderate | Moderate to High | Urgent / High>",
+  "anatomical_region": "<specific region e.g. Right Femur Mid-Shaft, Lower Left Lung, Cardiac Shadow, Left Wrist>",
+  "focus_point": {{"x": <0.0-1.0>, "y": <0.0-1.0>, "r": <0.1-0.4>}},
   "conditions": [
-    {{"name": "Normal", "probability": <0-100>}},
-    {{"name": "Pneumonia / Infiltration", "probability": <0-100>}},
-    {{"name": "Cardiomegaly (Enlarged Heart)", "probability": <0-100>}},
-    {{"name": "Pleural Effusion (Fluid in Lungs)", "probability": <0-100>}},
-    {{"name": "Pneumothorax (Collapsed Lung)", "probability": <0-100>}},
-    {{"name": "Atelectasis (Partial Lung Collapse)", "probability": <0-100>}},
-    {{"name": "Bone Fracture / Dislocation", "probability": <0-100>}}
+    {{"name": "Normal", "probability": <0-100 based on actual image>}},
+    {{"name": "Pneumonia / Infiltration", "probability": <0 if not a chest X-ray, else 0-100>}},
+    {{"name": "Cardiomegaly (Enlarged Heart)", "probability": <0 if not a chest X-ray, else 0-100>}},
+    {{"name": "Pleural Effusion (Fluid in Lungs)", "probability": <0 if not a chest X-ray, else 0-100>}},
+    {{"name": "Pneumothorax (Collapsed Lung)", "probability": <0 if not a chest X-ray, else 0-100>}},
+    {{"name": "Atelectasis (Partial Lung Collapse)", "probability": <0 if not a chest X-ray, else 0-100>}},
+    {{"name": "Bone Fracture / Dislocation", "probability": <0-100 based on actual bone appearance>}}
   ],
   "report": {{
-    "title": "<Plain-English title about what was actually found, e.g. Broken Bone Detected | Healthy X-Ray | Signs of Lung Infection>",
-    "summary": "<2 simple sentences describing exactly what was spotted in this image>",
-    "explanation": "<2-3 sentences explaining what this finding means for the patient using an easy everyday comparison>",
-    "urgency": "<1 clear sentence about when to see a doctor, matched to the actual severity>",
-    "symptoms": ["<symptom relevant to THIS specific finding>", "<another symptom>", "<third symptom>"],
-    "questions": ["<question a doctor would ask about THIS finding>", "<another question>", "<third question>"]
+    "title": "<Plain-English title e.g. Broken Bone Detected in Forearm | Healthy Chest X-Ray | Signs of Lung Infection>",
+    "summary": "<2 simple sentences describing exactly what was spotted in this specific image>",
+    "explanation": "<2-3 sentences explaining what this means for the patient using a simple everyday comparison>",
+    "urgency": "<1 clear sentence about when to see a doctor matched to the actual severity>",
+    "symptoms": ["<symptom specific to THIS finding>", "<symptom>", "<symptom>"],
+    "questions": ["<question for doctor about THIS finding>", "<question>", "<question>"]
   }}
 }}"""
 
@@ -77,7 +92,7 @@ Return ONLY valid JSON (no markdown fences, no extra text):
         "generationConfig": {
             "temperature": 0.1,
             "topP": 0.8,
-            "maxOutputTokens": 1024
+            "maxOutputTokens": 1200
         }
     }
     body = json.dumps(payload).encode("utf-8")
